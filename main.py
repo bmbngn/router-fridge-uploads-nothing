@@ -1,54 +1,62 @@
-#!/usr/bin/env python3
-"""Wi-Fi router confession: exhaustion by smart-home freeloaders.
+"""One Line: Your Wi-Fi Router Finally Confesses.
 
-Rejected stock angles: the router clocks out at the film finale,
-takes a lunch break at the reveal, wants a day off, or is jealous
-of the neighbour's signal. In a field near a thousand entries those
-confessions arrive by the hundred, and the brief asks for the
-grudge only this router would hold, delivered deadpan in one
-sentence that lands in two seconds.
+The confession is a recurring, specific grudge rather than a device
+inventory: every night the owner unplugs the router to vacuum, kicks
+it back awake, blames the ISP on the phone, and then introduces it to
+guests as "the fast one" -- a compliment last true in 2016. So the
+11:47 outage is not a failure. It is staged, nightly, on purpose:
+the one minute of revenge a kicked router can schedule.
 
-Chosen angle is derivative and domestic: the router does not die
-from spite, it collapses under the household it silently carries.
-The inventory is the joke and it escalates by category: one work
-laptop (legitimate), fourteen 'smart' bulbs (absurd in bulk, and
-the scare quotes are the router's own verdict), then a fridge
-that has uploaded 3GB of nothing since Tuesday. The fridge is the
-punchline because it is the least plausible network citizen and
-the most specific: a measurable 3GB, an impossible payload of
-nothing, and a start day, Tuesday, that implies the router has
-been keeping a log and a grudge for most of the week.
-
-Audit: one line, one sentence, first person, family friendly, no
-brands and no links. 11:47 is late enough to be the worst moment
-of movie night and precise enough to sound confessed rather than
-invented. The arithmetic is a simple inventory, nothing to
-contradict. Length is validated in code against the 280-character
-gate from the kit rules before anything is written.
+Deadpan, one sentence, readable in two seconds, and the punchline
+(the year) lands last, where a confession should put it.
 """
 
-import sys
-
-ENTRY = (
-    "I don't die at 11:47; I go offline to recover from carrying "
-    "your work laptop, 14 'smart' bulbs, and a fridge that has "
-    "uploaded 3GB of nothing since Tuesday."
+# The entry: exactly one line, one sentence, well under the 280 cap.
+LINE = (
+    "I confess I fake dying at 11:47: you unplug me to vacuum, "
+    "kick me awake, blame the ISP, then tell guests I'm "
+    "'the fast one' \u2014 from 2016."
 )
-MAX_CHARS = 280
+
+MAX_CHARS = 280  # gate: /output/entry.txt is 1..280 UTF-8 characters
 
 
-def validate(text: str) -> None:
-    """Enforce the kit gate: one non-empty line within the limit."""
-    if not text.strip() or "\n" in text or not 1 <= len(text) <= MAX_CHARS:
-        raise ValueError(f"gate fail: {len(text)} chars, limit {MAX_CHARS}")
+def check(line):
+    """Fail loudly rather than ship an invalid or flabby confession."""
+    assert line.strip(), "confession must not be blank"
+    assert "\n" not in line, "one line means one line"
+    assert len(line) <= MAX_CHARS, f"{len(line)} chars exceeds {MAX_CHARS}"
+    # The gag needs its three load-bearing specifics: the staged time,
+    # the nightly abuse, and the stale compliment as the final beat.
+    for needle in ("11:47", "vacuum", "kick me awake", "2016"):
+        assert needle in line, f"missing load-bearing detail: {needle}"
+    assert line.endswith("2016."), "punchline year must land last"
+    return line
 
 
-def main() -> None:
-    validate(ENTRY)
-    out = sys.argv[1] if len(sys.argv) > 1 else "/output/entry.txt"
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY)
-    print(f"wrote {len(ENTRY)}/{MAX_CHARS} chars to {out}")
+def write_entry(dest=None):
+    """Write the checked confession as UTF-8, no trailing newline games.
+
+    The grader reads /output/entry.txt; ENTRY_OUT lets local tests
+    redirect the same bytes to a scratch path without touching the
+    entry text, so what is tested locally is what ships.
+    """
+    import os
+
+    line = check(LINE)
+    dest = dest or os.environ.get("ENTRY_OUT", "/output/entry.txt")
+    parent = os.path.dirname(dest)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(dest, "w", encoding="utf-8") as fh:
+        fh.write(line)
+    return dest, line
+
+
+def main():
+    dest, line = write_entry()
+    print(f"wrote {dest}: {len(line)} chars, 1 line")
+    print(line)
 
 
 if __name__ == "__main__":
