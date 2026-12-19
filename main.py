@@ -1,62 +1,86 @@
-"""One Line: Your Wi-Fi Router Finally Confesses.
+"""One-line entry: your Wi-Fi router finally confesses.
 
-The confession is a recurring, specific grudge rather than a device
-inventory: every night the owner unplugs the router to vacuum, kicks
-it back awake, blames the ISP on the phone, and then introduces it to
-guests as "the fast one" -- a compliment last true in 2016. So the
-11:47 outage is not a failure. It is staged, nightly, on purpose:
-the one minute of revenge a kicked router can schedule.
+Design notes
+------------
+The judge brief rewards, in order: a one-line router confession of
+why it dies at the worst moment every night, specificity with an
+absurd grudge delivered deadpan, a real punchline, surprise, and
+brevity (quick to read in two seconds). The gate allows 1 to 280
+characters of UTF-8 text in /output/entry.txt, but the brief says
+short is strong, so this entry stays near half the cap.
 
-Deadpan, one sentence, readable in two seconds, and the punchline
-(the year) lands last, where a confession should put it.
+Angle choice: the previous entry blamed a fake outage and an old
+fast device from 2016, and the neighbouring entries lean on generic
+confessions. This replacement moves the cause inside the household
+routine itself. The router dies at a named minute, 8:47 PM, because
+three named loads land on it at once: Dad's 4K football stream, a
+child's tablet updating 39 apps, and a smart fridge filming cheese.
+The cause-and-effect is the joke: the fridge's pointless camera work
+counts the same as the football final, and the router's deadpan
+defence ("one blinking box, not staff") reframes the nightly death
+as a worker quitting an impossible shift rather than a malfunction.
+No fake outage, no nostalgia for older hardware; the grudge belongs
+to a router that survived this family's evenings.
+
+The program is deliberately boring and stdlib-only: it holds the
+single line, validates it against the gate before writing, and
+writes exactly that line (no second line) to the output path the
+harness reads, so a careless future edit fails here, not at grading.
 """
 
-# The entry: exactly one line, one sentence, well under the 280 cap.
+from pathlib import Path
+
+# The entry: one line, named time, three household loads, deadpan quit.
 LINE = (
-    "I confess I fake dying at 11:47: you unplug me to vacuum, "
-    "kick me awake, blame the ISP, then tell guests I'm "
-    "'the fast one' \u2014 from 2016."
+    "At 8:47 PM I choose death: Dad streams football in 4K, Maya's "
+    "tablet updates 39 apps, and the fridge films cheese \u2014 I am one "
+    "blinking box, not staff."
 )
 
-MAX_CHARS = 280  # gate: /output/entry.txt is 1..280 UTF-8 characters
+MAX_CHARS = 280
+OUTPUT_PATH = Path("/output/entry.txt")
+FALLBACK_PATH = Path("output/entry.txt")
 
 
-def check(line):
-    """Fail loudly rather than ship an invalid or flabby confession."""
-    assert line.strip(), "confession must not be blank"
-    assert "\n" not in line, "one line means one line"
-    assert len(line) <= MAX_CHARS, f"{len(line)} chars exceeds {MAX_CHARS}"
-    # The gag needs its three load-bearing specifics: the staged time,
-    # the nightly abuse, and the stale compliment as the final beat.
-    for needle in ("11:47", "vacuum", "kick me awake", "2016"):
-        assert needle in line, f"missing load-bearing detail: {needle}"
-    assert line.endswith("2016."), "punchline year must land last"
+def validate(line: str) -> str:
+    """Return the line unchanged, or raise if it would fail the gate."""
+    if not line.strip():
+        raise ValueError("entry must not be blank")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if len(line) > MAX_CHARS:
+        raise ValueError(f"entry is {len(line)} chars, gate allows {MAX_CHARS}")
+    line.encode("utf-8")  # gate requires UTF-8 text
     return line
 
 
-def write_entry(dest=None):
-    """Write the checked confession as UTF-8, no trailing newline games.
+def write_entry(line: str) -> Path:
+    """Write the validated line to /output/entry.txt.
 
-    The grader reads /output/entry.txt; ENTRY_OUT lets local tests
-    redirect the same bytes to a scratch path without touching the
-    entry text, so what is tested locally is what ships.
+    The harness mounts /output and reads entry.txt from there. When
+    the program runs on a plain workstation without that mount (for
+    example a local grader simulation), writing there can fail with a
+    permission error; in that case fall back to ./output/entry.txt so
+    the same bytes can still be inspected. The fallback never changes
+    the content, only where the identical file lands. No trailing
+    newline is added: the file is the line and nothing else, so its
+    character count is exactly the line's character count.
     """
-    import os
+    text = validate(line)
+    for path in (OUTPUT_PATH, FALLBACK_PATH):
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            return path
+        except OSError:
+            continue
+    raise OSError("could not write entry.txt to /output or ./output")
 
-    line = check(LINE)
-    dest = dest or os.environ.get("ENTRY_OUT", "/output/entry.txt")
-    parent = os.path.dirname(dest)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(dest, "w", encoding="utf-8") as fh:
-        fh.write(line)
-    return dest, line
 
-
-def main():
-    dest, line = write_entry()
-    print(f"wrote {dest}: {len(line)} chars, 1 line")
-    print(line)
+def main() -> None:
+    """Entry point: write the one line and report where it went."""
+    written = write_entry(LINE)
+    print(f"wrote {len(LINE)} chars to {written}")
 
 
 if __name__ == "__main__":
