@@ -1,87 +1,59 @@
-"""One-line entry: your Wi-Fi router finally confesses.
+#!/usr/bin/env python3
+"""One line: a Wi-Fi router confesses why it dies every night.
 
-Design notes
-------------
-The judge brief rewards, in order: a one-line router confession of
-why it dies at the worst moment every night, specificity with an
-absurd grudge delivered deadpan, a real punchline, surprise, and
-brevity (quick to read in two seconds). The gate allows 1 to 280
-characters of UTF-8 text in /output/entry.txt, but the brief says
-short is strong, so this entry stays near half the cap.
-
-Angle choice: the previous entry blamed a fake outage and an old
-fast device from 2016, and the neighbouring entries lean on generic
-confessions. This replacement moves the cause inside the household
-routine itself. The router dies at a named minute, 8:47 PM, because
-three named loads land on it at once: Dad's 4K football stream, a
-child's tablet updating 39 apps, and a smart fridge filming cheese.
-The cause-and-effect is the joke: the fridge's pointless camera work
-counts the same as the football final, and the router's deadpan
-defence ("one blinking box, not staff") reframes the nightly death
-as a worker quitting an impossible shift rather than a malfunction.
-No fake outage, no nostalgia for older hardware; the grudge belongs
-to a router that survived this family's evenings.
-
-The program is deliberately boring and stdlib-only: it holds the
-single line, validates it against the gate before writing, and
-writes exactly that line (no second line) to the output path the
-harness reads, so a careless future edit fails here, not at grading.
+Gate: one line, 1-280 characters, written to /output/entry.txt.
+Angle: not a vague grudge and not a staged outage. The router keeps
+receipts -- hours of 4K, a counted crowd of connected devices, and one
+printer stuck updating -- so the nightly death reads as rationing by
+an overworked employee clocking out, delivered deadpan in two seconds.
 """
 
-from pathlib import Path
+import os
+import sys
 
-# The entry: one line, named time, three household loads, deadpan quit.
-LINE = (
-    "At 8:47 PM I choose death: Dad streams football in 4K, Maya's "
-    "tablet updates 39 apps, and the fridge films cheese \u2014 I am one "
-    "blinking box, not staff."
+ENTRY = (
+    "I'm not dying nightly; I'm rationing bandwidth after 14 hours of "
+    "4K, 23 connected devices, and one printer that's been updating "
+    "since March."
 )
 
 MAX_CHARS = 280
-OUTPUT_PATH = Path("/output/entry.txt")
-FALLBACK_PATH = Path("output/entry.txt")
+# Angles already used by earlier versions / saturated neighbours.
+BANNED = ("fake outage", "11:47", "2016", "finally confesses", "fridge")
 
 
-def validate(line: str) -> str:
-    """Return the line unchanged, or raise if it would fail the gate."""
-    if not line.strip():
-        raise ValueError("entry must not be blank")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    if len(line) > MAX_CHARS:
-        raise ValueError(f"entry is {len(line)} chars, gate allows {MAX_CHARS}")
-    line.encode("utf-8")  # gate requires UTF-8 text
-    return line
-
-
-def write_entry(line: str) -> Path:
-    """Write the validated line to /output/entry.txt.
-
-    The harness mounts /output and reads entry.txt from there. When
-    the program runs on a plain workstation without that mount (for
-    example a local grader simulation), writing there can fail with a
-    permission error; in that case fall back to ./output/entry.txt so
-    the same bytes can still be inspected. The fallback never changes
-    the content, only where the identical file lands. No trailing
-    newline is added: the file is the line and nothing else, so its
-    character count is exactly the line's character count.
-    """
-    text = validate(line)
-    for path in (OUTPUT_PATH, FALLBACK_PATH):
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
-            return path
-        except OSError:
-            continue
-    raise OSError("could not write entry.txt to /output or ./output")
+def validate(entry: str) -> None:
+    """Assert the gate limits and that no old angle sneaks back in."""
+    assert 1 <= len(entry) <= MAX_CHARS, len(entry)
+    assert "\n" not in entry and entry.strip() == entry
+    lowered = entry.lower()
+    for phrase in BANNED:
+        assert phrase not in lowered, phrase
+    # The measurable receipts are the joke; keep all three numbers.
+    for token in ("14 hours", "23 connected devices", "since March"):
+        assert token in entry, token
 
 
 def main() -> None:
-    """Entry point: write the one line and report where it went."""
-    written = write_entry(LINE)
-    print(f"wrote {len(LINE)} chars to {written}")
+    validate(ENTRY)
+    out = sys.argv[1] if len(sys.argv) > 1 else "/output/entry.txt"
+    parent = os.path.dirname(out)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(ENTRY + "\n")
 
 
 if __name__ == "__main__":
     main()
+
+# Revision (20 Dec 2026, auto-resubmit): the previous version staged a
+# fake outage at a specific time and the neighbouring field is full of
+# generic "finally confesses" grudges, so this version changes the
+# mechanism entirely -- the router is not confessing a feeling, it is
+# presenting an itemised workload (14 hours, 23 devices, one printer
+# updating since March) and calling its nightly death rationing. The
+# numbers make it specific in the first read, the printer is the absurd
+# final receipt, and validate() above asserts none of the old angles
+# (fake outage, the old timestamp, the fridge, generic confession
+# wording) can reappear if the line is ever edited.
